@@ -1,16 +1,16 @@
 {
-  "version": "2026-11-15",
-  "generatedAt": "2026-11-15T04:29:52.856664Z",
+  "version": "2026-11-22",
+  "generatedAt": "2026-11-22T04:29:36.892550Z",
   "country": "United States",
   "countryCode": "US",
   "source": "U.S. DOL LCA Disclosure",
-  "sourceUrl": "https://www.dol.gov/media/LCA_Disclosure_Data_FY2026_Q3.xlsx",
+  "sourceUrl": "https://www.dol.gov/media/LCA_Disclosure_Data_FY2026_Q4.xlsx",
   "fiscalYear": 2026,
-  "quarter": 3,
-  "totalCompanies": 44101,
-  "totalFilings": 224698,
+  "quarter": 4,
+  "totalCompanies": 25141,
+  "totalFilings": 116857,
   "chunkSize": 5000,
-  "chunkCount": 9,
+  "chunkCount": 6,
   "chunks": [
     {
       "index": 1,
@@ -40,22 +40,7 @@
     {
       "index": 6,
       "file": "usa-006.json",
-      "recordCount": 5000
-    },
-    {
-      "index": 7,
-      "file": "usa-007.json",
-      "recordCount": 5000
-    },
-    {
-      "index": 8,
-      "file": "usa-008.json",
-      "recordCount": 5000
-    },
-    {
-      "index": 9,
-      "file": "usa-009.json",
-      "recordCount": 4101
+      "recordCount": 141
     }
   ]
 }
