@@ -4,6 +4,29 @@ import argparse
 import json
 from pathlib import Path
 
+# The current employer aggregate contract. New fields require an explicit
+# review before they can enter a public bundle.
+COMPANY_TEXT_FIELDS = frozenset({
+    "company_name", "company_slug", "country", "country_code", "country_slug",
+    "industry", "location", "location_slug", "source", "source_url",
+    "sponsor_type", "tags", "visa_program",
+})
+COMPANY_FIELDS = COMPANY_TEXT_FIELDS | {"filing_count", "top_job_titles"}
+
+
+def validate_company(record: object, filename: str) -> None:
+    if not isinstance(record, dict) or record.keys() != COMPANY_FIELDS:
+        raise ValueError(f"Unexpected company record fields in {filename}")
+    titles = record["top_job_titles"]
+    if (
+        any(not isinstance(record[key], str) for key in COMPANY_TEXT_FIELDS)
+        or type(record["filing_count"]) is not int
+        or record["filing_count"] < 1
+        or not isinstance(titles, list)
+        or any(not isinstance(title, str) for title in titles)
+    ):
+        raise ValueError(f"Unexpected company record values in {filename}")
+
 
 def validate(directory: Path) -> tuple[int, int]:
     def load(name: str) -> dict:
@@ -39,6 +62,8 @@ def validate(directory: Path) -> tuple[int, int]:
             or entry["recordCount"] != len(companies)
         ):
             raise ValueError(f"Inconsistent metadata or count in {name}")
+        for record in companies:
+            validate_company(record, name)
         records.extend(companies)
         names.add(name)
 
