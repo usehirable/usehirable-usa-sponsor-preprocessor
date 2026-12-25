@@ -187,11 +187,17 @@ It:
 
 If the Update workflow fails or is cancelled, Publish does not run automatically and the previously published dataset remains untouched.
 
-## Future Google Apps Script Integration
+## Monday Apps Script Handoff
 
 Google Apps Script should consume the compact JSON outputs instead of reading the raw DOL workbook. That keeps heavy XLSX parsing, aggregation, and normalization in Python, while Apps Script can focus on importing or publishing already-prepared sponsor records into the wider visa sponsor directory pipeline.
 
-Recommended consumer flow:
+The Monday importer should pin the published Git commit once and read the
+manifest and every referenced chunk from that same revision. The preprocessor's
+record count is taken before the directory's employer consolidation. Marketing
+consumes the published multi-country directory, and Candidate proxies the
+Marketing API. Keep the previous snapshot if any expected chunk fails.
+
+Consumer checks:
 
 1. Fetch `manifest.json`.
 2. Read the `chunks` list.

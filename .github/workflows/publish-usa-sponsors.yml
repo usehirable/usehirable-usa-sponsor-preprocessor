@@ -21,7 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     if: >
       github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == github.event.repository.default_branch)
 
     steps:
       - name: Checkout
@@ -48,16 +50,28 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: usa-sponsors-json
-          path: dist
+          path: ${{ runner.temp }}/usa-sponsors-json
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Validate and stage generated dataset
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            artifact="$RUNNER_TEMP/usa-sponsors-json"
+            python3 src/validate_publication.py "$artifact"
+            rm -f dist/usa-[0-9][0-9][0-9].json
+            cp "$artifact"/{usa-sponsors.json,manifest.json,usa-[0-9][0-9][0-9].json} dist/
+          fi
+          python3 src/validate_publication.py dist
 
       - name: Commit generated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add dist/usa-sponsors.json dist/manifest.json dist/usa-*.json
+          git add -A -- dist/usa-sponsors.json dist/manifest.json 'dist/usa-[0-9][0-9][0-9].json'
 
           if git diff --cached --quiet; then
             echo "No generated sponsor changes to commit."

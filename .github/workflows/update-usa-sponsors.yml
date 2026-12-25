@@ -28,6 +28,9 @@ jobs:
       - name: Build sponsor JSON
         run: python src/build_usa_sponsors.py
 
+      - name: Validate serialized sponsor data
+        run: python src/validate_publication.py dist
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
