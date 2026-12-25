@@ -1,6 +1,6 @@
 // The existing importer supplies a staging writer. The writer must not replace
 // the published snapshot until this function returns a complete receipt.
-function readPinnedUsaSponsorRelease(stageChunk, githubToken) {
+function readPinnedUsaSponsorRelease(stageChunk, githubToken, cursor) {
   const repository = 'usehirable/usehirable-usa-sponsor-preprocessor';
   const api = 'https://api.github.com/repos/' + repository;
   const headers = { Accept: 'application/vnd.github+json' };
@@ -18,10 +18,11 @@ function readPinnedUsaSponsorRelease(stageChunk, githubToken) {
     return JSON.parse(response.getContentText('UTF-8'));
   }
 
-  const [publication] = fetchJson(
+  // A resumed run must never consult the moving publication pointer.
+  const publication = cursor || fetchJson(
     '/commits?sha=main&path=dist%2Fmanifest.json&per_page=1', headers.Accept
-  );
-  const revision = publication && publication.sha;
+  )[0];
+  const revision = publication && (cursor ? cursor.revision : publication.sha);
   if (typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)) throw new Error('Invalid USA publication commit');
   const read = (filename) => fetchJson(
     '/contents/dist/' + filename + '?ref=' + revision,
@@ -47,8 +48,15 @@ function readPinnedUsaSponsorRelease(stageChunk, githubToken) {
   });
   if (expectedTotal !== manifest.totalCompanies) throw new Error('USA manifest total mismatch');
 
-  let staged = 0;
-  for (const entry of manifest.chunks) {
+  const completed = cursor ? cursor.chunk : 0;
+  if (!Number.isInteger(completed) || completed < 0 || completed > manifest.chunkCount) {
+    throw new Error('Invalid USA import cursor chunk');
+  }
+  let staged = manifest.chunks.slice(0, completed)
+    .reduce((total, entry) => total + entry.recordCount, 0);
+  if (cursor && cursor.verifiedRows !== staged) throw new Error('USA import cursor row count mismatch');
+
+  for (const entry of manifest.chunks.slice(completed)) {
     const chunk = read(entry.file);
     if (['version', 'countryCode', 'fiscalYear', 'quarter', 'chunkCount', 'chunkSize']
         .some((field) => chunk[field] !== manifest[field]) ||
@@ -58,7 +66,14 @@ function readPinnedUsaSponsorRelease(stageChunk, githubToken) {
           !company.company_name.trim() || company.country_code !== 'US')) {
       throw new Error('Invalid USA publication chunk ' + entry.index);
     }
-    stageChunk(chunk.companies, { revision, index: entry.index });
+    // The locked writer uses startRow for idempotent writes, verifies the
+    // written range, then persists the next cursor before returning.
+    stageChunk(chunk.companies, {
+      revision,
+      index: entry.index,
+      startRow: staged + 2,
+      cursor: { revision, chunk: entry.index, verifiedRows: staged + entry.recordCount }
+    });
     staged += entry.recordCount;
   }
   return { revision, generatedAt: manifest.generatedAt, staged, chunks: manifest.chunkCount };
