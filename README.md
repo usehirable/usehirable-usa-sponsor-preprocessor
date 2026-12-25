@@ -232,3 +232,14 @@ The adapter has local fixture coverage. It has not been installed in Google
 Apps Script. Verify the workbook, trigger identity, release receipt, rollback,
 multi-country exports and signed-in page against an isolated copy before
 changing the live Monday job.
+
+The optional `usa-isolated-rehearsal.gs` entry point stages only the publication
+identity, chunk number, employer label and country into a new scratch tab in
+a dedicated test workbook. It requires distinct `USA_REHEARSAL_WORKBOOK_ID`
+and `USA_LIVE_WORKBOOK_ID` Script Properties. Set `USA_GITHUB_READ_TOKEN` only
+when authenticated GitHub reads are needed. Run
+`rehearsePinnedUsaSponsorRelease` manually in that test project and capture
+its `STAGED` receipt. A failed run can leave a partial scratch tab and produces
+no successful receipt. The production workbook, publication state and triggers
+are outside this rehearsal path. The existing importer still needs to supply
+its own staging writer and publication step.
