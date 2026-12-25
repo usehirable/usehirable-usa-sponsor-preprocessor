@@ -206,3 +206,29 @@ Consumer checks:
 5. Only replace the previous USA staging snapshot after every chunk imports successfully.
 
 Apps Script implementation is intentionally not part of this repository.
+
+### Pinned import adapter and staging check
+
+`integrations/apps-script/usa-release.gs` resolves the commit that last changed
+the published manifest and fetches every file at that same SHA. It validates
+the manifest, source period, US identity and row counts. Its receipt records
+the Git commit, generation time, staged row count and chunk count.
+
+Run `node --test integrations/apps-script/usa-release.test.cjs` against the checked-in
+publication. Run `node integrations/check-staging-directory.cjs` to check Candidate
+US pagination and empty search.
+
+In an isolated Apps Script copy, wire the adapter to the existing USA staging
+writer under its script lock. The callback must write into temporary storage,
+using the commit and chunk index for retry identity. If resuming over multiple
+executions, the importer must persist the selected commit and completed chunk
+indices before scheduling a retry. Switch the active snapshot only after
+receiving and checking the complete receipt. Preserve the last complete
+snapshot for rollback. Read an optional GitHub token from Script Properties.
+Record the receipt in the existing run history and compare it with the
+published manifest before enabling any trigger.
+
+The adapter has local fixture coverage. It has not been installed in Google
+Apps Script. Verify the workbook, trigger identity, release receipt, rollback,
+multi-country exports and signed-in page against an isolated copy before
+changing the live Monday job.
